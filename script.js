@@ -424,10 +424,29 @@ if (contactForm) {
     setContactStatus("loading", "Submitting your inquiry...");
 
     try {
-      const response = await fetch("/api/contact", {
+      const isLocalServer =
+        window.location.hostname === "localhost" ||
+        window.location.hostname === "127.0.0.1";
+
+      const endpoint = isLocalServer
+        ? "/api/contact"
+        : "https://formsubmit.co/ajax/surya.palamalai@outlook.com";
+
+      const bodyPayload = isLocalServer
+        ? payload
+        : {
+            ...payload,
+            _subject: `Portfolio Inquiry from ${payload.name} (${payload.company || "Direct"})`,
+            _template: "table"
+          };
+
+      const response = await fetch(endpoint, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload)
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json"
+        },
+        body: JSON.stringify(bodyPayload)
       });
 
       let result = {};
@@ -437,11 +456,15 @@ if (contactForm) {
         result = {};
       }
 
-      if (!response.ok || !result.ok) {
+      const isSuccess = isLocalServer
+        ? response.ok && result.ok
+        : response.ok && (result.success === "true" || result.success === true);
+
+      if (!isSuccess) {
         throw new Error(result.error || result.message || "Unable to submit inquiry.");
       }
 
-      setContactStatus("success", "Thank you! Your inquiry has been received.");
+      setContactStatus("success", "Thank you! Your inquiry has been sent to Surya P.");
       contactForm.reset();
     } catch (err) {
       setContactStatus(
